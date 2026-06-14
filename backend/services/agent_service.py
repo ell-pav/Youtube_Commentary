@@ -5,6 +5,9 @@ from backend.services.nlp_service import (
 from backend.services.sentiment_service import (
     analyze_sentiment
 )
+from backend.services.dataset_memory_service import (
+    retrieve_examples, memory_index
+)
 
 
 def generate_valid_comment(
@@ -16,10 +19,15 @@ def generate_valid_comment(
     comment = ""
 
     for attempt in range(max_attempts):
+        examples = retrieve_examples(
+        memory_index,
+        desired_sentiment
+        )
 
         comment = generate_comment(
             summary,
-            desired_sentiment
+            desired_sentiment,
+            examples
         )
 
         result = analyze_sentiment(
