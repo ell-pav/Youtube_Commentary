@@ -1,6 +1,13 @@
 from fastapi.testclient import TestClient
 
 from backend.main import app
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+TEST_USERNAME = os.getenv("ADMIN_USERNAME")
+TEST_PASSWORD = os.getenv("ADMIN_PASSWORD")
 
 
 client = TestClient(app)
@@ -11,8 +18,8 @@ def get_token():
     response = client.post(
         "/login",
         data={
-            "username": "admin",
-            "password": "admin123"
+            "username": TEST_USERNAME,
+            "password": TEST_PASSWORD
         }
     )
 

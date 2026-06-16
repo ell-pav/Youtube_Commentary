@@ -1,3 +1,5 @@
+from dotenv import load_dotenv
+load_dotenv()
 import os
 from jose import jwt
 
@@ -26,7 +28,6 @@ ADMIN_USERNAME = os.getenv(
 ADMIN_PASSWORD = os.getenv(
     "ADMIN_PASSWORD"
 )
-
 
 def authenticate_user(
     username: str,
