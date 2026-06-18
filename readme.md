@@ -4,12 +4,12 @@ Application d'intelligence artificielle permettant d'analyser une vidéo YouTube
 
 Le projet combine plusieurs approches modernes de l'IA :
 
-- Machine Learning supervisé
-- NLP (Natural Language Processing)
-- Large Language Models (LLM)
-- Retrieval-Augmented Generation (RAG)
-- MLOps
-- Développement Full Stack
+* Machine Learning supervisé
+* NLP (Natural Language Processing)
+* Large Language Models (LLM)
+* Retrieval-Augmented Generation (RAG)
+* MLOps
+* Développement Full Stack
 
 ---
 
@@ -30,15 +30,15 @@ L'objectif est de construire un système capable de :
 
 ## Analyse de vidéos YouTube
 
-- Extraction automatique des sous-titres
-- Nettoyage du texte
-- Découpage et indexation du contenu
+* Extraction automatique des sous-titres
+* Nettoyage du texte
+* Découpage et indexation du contenu
 
 ## Résumé automatique
 
 Utilisation du modèle :
 
-- Phi-3 (Ollama)
+* Phi-3 (Ollama)
 
 afin de produire un résumé concis du contenu de la vidéo.
 
@@ -46,18 +46,21 @@ afin de produire un résumé concis du contenu de la vidéo.
 
 Le système génère automatiquement un commentaire :
 
-- naturel
-- court
-- réaliste
-- adapté au sentiment demandé
+* naturel
+* réaliste
+* cohérent avec le contenu
+* adapté au sentiment demandé
 
 ## Validation automatique
 
-Chaque commentaire généré est analysé par :
+Chaque commentaire généré est analysé par un modèle de classification supervisé basé sur :
 
-- DistilBERT
+* TF-IDF
+* Linear SVM
 
-Si le sentiment détecté ne correspond pas au sentiment demandé, le système regénère automatiquement un nouveau commentaire.
+Le commentaire généré est vectorisé puis classifié afin de vérifier que son sentiment correspond bien à celui demandé par l'utilisateur.
+
+Si le sentiment détecté ne correspond pas au sentiment attendu, le système effectue automatiquement une nouvelle génération.
 
 Cette logique correspond à une boucle agentique simple :
 
@@ -71,14 +74,32 @@ Retry
 
 ## Mémoire vectorielle (RAG)
 
-Le projet intègre :
+Le projet utilise deux mécanismes RAG complémentaires.
 
-- FAISS
-- LlamaIndex
+### RAG Transcript
 
-afin de récupérer des commentaires similaires depuis un dataset Kaggle contenant plusieurs milliers de commentaires YouTube réels.
+* Sentence Transformers (MiniLM)
+* FAISS
+* LlamaIndex
 
-Cette mémoire permet d'améliorer le réalisme des générations.
+La transcription Youtube est transformée en embeddings puis indexée afin de retrouver les passages les plus pertinents avant la phase de résumé.
+
+### RAG Commentaires
+
+* Sentence Transformers (MiniLM)
+* FAISS
+* LlamaIndex
+
+Un second index vectoriel est construit à partir d'un dataset de commentaires Youtube annotés.
+
+La recherche est réalisée à partir :
+
+* du résumé de la vidéo
+* du sentiment demandé
+
+afin de récupérer des exemples contextuellement proches qui serviront à guider la génération du commentaire.
+
+Cette approche permet d'obtenir des commentaires plus pertinents et mieux adaptés au sujet traité.
 
 ---
 
@@ -88,24 +109,39 @@ Cette mémoire permet d'améliorer le réalisme des générations.
 Vidéo YouTube
         │
         ▼
-Extraction Transcript
+Youtube Transcript API
         │
         ▼
-Indexation RAG
-(FAISS + LlamaIndex)
+Embeddings MiniLM
         │
         ▼
-Récupération du contexte
+FAISS
+(RAG Transcript)
         │
         ▼
-Résumé (Phi-3)
+Contexte pertinent
         │
         ▼
-Génération commentaire
+Phi3
+(Résumé)
         │
         ▼
-Validation sentiment
-(DistilBERT)
+Résumé + Sentiment
+        │
+        ▼
+FAISS
+(RAG Commentaires)
+        │
+        ▼
+Exemples similaires
+        │
+        ▼
+Phi3
+(Génération)
+        │
+        ▼
+TF-IDF + Linear SVM
+(Validation)
         │
         ▼
 Commentaire final
@@ -115,9 +151,9 @@ Commentaire final
 
 # Machine Learning
 
-En complément du pipeline principal, un modèle supervisé a été entraîné sur le dataset de commentaires.
+En complément du pipeline principal, plusieurs modèles de classification ont été évalués afin d'identifier la meilleure approche pour l'analyse de sentiment.
 
-## Pipeline
+## Pipeline d'entraînement
 
 ```text
 Dataset Kaggle
@@ -129,49 +165,21 @@ Train / Test Split
 TF-IDF
       │
       ▼
-Logistic Regression
+Modèles supervisés
+(Logistic Regression / Linear SVM)
       │
       ▼
 Évaluation
 ```
 
-## Résultats obtenus
+## Métriques utilisées
 
-### Modèle baseline
+* Accuracy
+* Precision
+* Recall
+* F1-Score
 
-| Métrique | Score |
-|-----------|---------|
-| Accuracy | 88.15 % |
-| Precision | 88.19 % |
-| Recall | 98.91 % |
-| F1-Score | 93.24 % |
-
-### Modèle équilibré (`class_weight="balanced"`)
-
-| Métrique | Score |
-|-----------|---------|
-| Accuracy | 86.73 % |
-| Precision | 95.67 % |
-| Recall | 87.92 % |
-| F1-Score | 91.63 % |
-
-Le second entraînement a permis d'améliorer fortement la détection des commentaires négatifs grâce à la gestion du déséquilibre des classes.
-
-### Matrice de confusion (modèle équilibré)
-
-```text
-[[ 376   88]
- [ 267 1944]]
-```
-
-### Répartition du dataset
-
-```text
-Positive : 11 054
-Negative :  2 317
-```
-
-Cette répartition montre un fort déséquilibre des classes, ce qui explique les performances initialement plus élevées sur les commentaires positifs.
+Ces métriques permettent d'évaluer la qualité de classification des commentaires positifs et négatifs.
 
 ---
 
@@ -179,21 +187,21 @@ Cette répartition montre un fort déséquilibre des classes, ce qui explique le
 
 Le suivi des expérimentations est réalisé avec :
 
-- MLflow
+* MLflow
 
 Les métriques enregistrées incluent :
 
-- Accuracy
-- Precision
-- Recall
-- F1-Score
+* Accuracy
+* Precision
+* Recall
+* F1-Score
 
 MLflow permet :
 
-- le suivi des entraînements
-- la comparaison des expérimentations
-- la reproductibilité des résultats
-- le monitoring des performances des modèles
+* le suivi des entraînements
+* la comparaison des expérimentations
+* la reproductibilité des résultats
+* le monitoring des performances des modèles
 
 ---
 
@@ -201,40 +209,50 @@ MLflow permet :
 
 ## Backend
 
-- FastAPI
-- Python
+* FastAPI
+* Python
+* SQLAlchemy
+* SQLite
 
 ## Frontend
 
-- Streamlit
+* Streamlit
 
 ## Intelligence Artificielle
 
-- Phi-3
-- Ollama
-- DistilBERT
-- Transformers
+* Phi-3
+* Ollama
+* Sentence Transformers
+* Linear SVM
+* TF-IDF
 
 ## RAG
 
-- FAISS
-- LlamaIndex
-- Sentence Transformers
+* FAISS
+* LlamaIndex
+* MiniLM (all-MiniLM-L6-v2)
 
 ## Machine Learning
 
-- Scikit-Learn
-- Logistic Regression
-- TF-IDF
+* Scikit-Learn
+* Linear SVM
+* Logistic Regression
+* TF-IDF
 
 ## MLOps
 
-- MLflow
+* MLflow
 
 ## Qualité logicielle
 
-- Pytest
-- GitHub Actions
+* Pytest
+* GitHub Actions
+
+## Monitoring
+
+* Logs applicatifs
+* Uptime Kuma
+* GitHub Issues
 
 ---
 
@@ -245,10 +263,8 @@ YoutubeComment/
 │
 ├── backend/
 │   ├── ml/
-│   │   └── train_sentiment_models.py
-│   │
 │   ├── services/
-│   │
+│   ├── utils/
 │   └── main.py
 │
 ├── frontend/
@@ -257,9 +273,10 @@ YoutubeComment/
 │   └── app.py
 │
 ├── data/
-│   └── YoutubeCommentsDataSet.csv
 │
 ├── tests/
+│
+├── logs/
 │
 ├── .github/
 │   └── workflows/
@@ -366,7 +383,7 @@ streamlit run frontend/app.py
 
 ---
 
-# Entraînement du modèle de sentiment
+# Entraînement des modèles
 
 ```bash
 python backend/ml/train_sentiment_models.py
@@ -390,10 +407,10 @@ http://localhost:5000
 
 L'interface permet de visualiser :
 
-- les expériences
-- les métriques
-- les paramètres
-- les différents runs enregistrés
+* les expériences
+* les métriques
+* les paramètres
+* les différents runs enregistrés
 
 ---
 
@@ -409,59 +426,61 @@ pytest
 
 Le projet intègre GitHub Actions afin de :
 
-- installer automatiquement les dépendances
-- exécuter les tests
-- vérifier l'intégrité du backend
-- détecter les régressions
+* installer automatiquement les dépendances
+* exécuter les tests
+* vérifier l'intégrité du backend
+* détecter les régressions
 
 ---
 
 # Approches IA utilisées
 
-Le projet couvre plusieurs domaines de l'intelligence artificielle :
+## Machine Learning
 
-### Machine Learning
+* TF-IDF
+* Linear SVM
+* Logistic Regression
+* Classification supervisée
+* Évaluation par métriques
 
-- TF-IDF
-- Logistic Regression
-- Classification supervisée
-- Évaluation par métriques
+## IA Générative
 
-### Deep Learning
+* Phi-3
+* Résumé automatique
+* Génération de commentaires
 
-- DistilBERT
-- Analyse de sentiment
+## RAG
 
-### IA Générative
+* Embeddings MiniLM
+* FAISS
+* LlamaIndex
+* Recherche vectorielle
+* Mémoire contextuelle
 
-- Phi-3
-- Génération de commentaires
+## NLP
 
-### RAG (Retrieval-Augmented Generation)
+* Youtube Transcript API
+* Nettoyage de texte
+* Analyse de sentiment
 
-- FAISS
-- LlamaIndex
-- Recherche vectorielle
-- Mémoire contextuelle
+## MLOps
 
-### MLOps
-
-- MLflow
-- Tracking d'expériences
-- Monitoring des performances
+* MLflow
+* Tracking d'expériences
+* Comparaison de modèles
 
 ---
 
 # Perspectives d'amélioration
 
-- Authentification multi-utilisateurs
-- Déploiement cloud
-- Base vectorielle persistante
-- Détection de toxicité
-- Support de sentiments supplémentaires
-- Monitoring avancé des modèles
-- Déploiement conteneurisé
-- Fine-tuning de modèles spécialisés
+* Authentification multi-utilisateurs
+* Déploiement cloud
+* Base vectorielle persistante
+* Détection de toxicité
+* Support de sentiments supplémentaires
+* Monitoring avancé des modèles
+* Déploiement conteneurisé
+* Fine-tuning de modèles spécialisés
 
 ---
 
