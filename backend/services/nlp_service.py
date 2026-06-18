@@ -74,6 +74,8 @@ Rules:
 - no emojis
 - no advertising
 - return ONLY the comment
+- no mention of RULES or choices you made
+- no copy of exemples
 
 Video summary:
 {summary}
@@ -89,7 +91,7 @@ Similar comments:
                 "content": prompt
             }
         ],
-        options={"temperature": 0.5,"num_predict": 60}
+        options={"temperature": 0.5,"num_predict": 150}
     )
 
     comment = response["message"]["content"]

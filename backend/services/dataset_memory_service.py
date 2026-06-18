@@ -26,22 +26,9 @@ embed_model = HuggingFaceEmbedding(
 )
 
 
-dimension = 384
-
-faiss_index = faiss.IndexFlatL2(
-    dimension
-)
-
-vector_store = FaissVectorStore(
-    faiss_index=faiss_index
-)
-
-storage_context = StorageContext.from_defaults(
-    vector_store=vector_store
-)
-
-
-def build_comment_memory():
+def build_comment_memory(
+        sentiment_filter: str
+        ):
 
     BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
@@ -55,7 +42,11 @@ def build_comment_memory():
     DATASET_PATH
     )
     df = df.head(1000)
-
+    df = df[
+    df["Sentiment"].str.lower()
+    ==
+    sentiment_filter.lower()
+]
     documents = []
 
     for _, row in df.iterrows():
@@ -70,7 +61,19 @@ Comment:
         documents.append(
             Document(text=text)
         )
+    dimension = 384
 
+    faiss_index = faiss.IndexFlatL2(
+        dimension
+    )
+
+    vector_store = FaissVectorStore(
+        faiss_index=faiss_index
+    )
+
+    storage_context = StorageContext.from_defaults(
+        vector_store=vector_store
+    )
     index = VectorStoreIndex.from_documents(
         documents,
         storage_context=storage_context,
@@ -82,7 +85,7 @@ Comment:
 
 def retrieve_examples(
     index,
-    sentiment: str,
+    summary: str,
     top_k: int = 3
 ):
 
@@ -91,7 +94,7 @@ def retrieve_examples(
     )
 
     results = retriever.retrieve(
-        sentiment
+    summary
     )
 
     return [
@@ -100,4 +103,10 @@ def retrieve_examples(
     ]
 
 
-memory_index = build_comment_memory()
+positive_memory_index = build_comment_memory(
+    "positive"
+)
+
+negative_memory_index = build_comment_memory(
+    "negative"
+)

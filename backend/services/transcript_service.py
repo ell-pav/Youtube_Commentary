@@ -1,6 +1,6 @@
 from youtube_transcript_api import YouTubeTranscriptApi
 import re
-
+from backend.utils.logger import logger
 
 def clean_text(text: str) -> str:
 
@@ -56,6 +56,9 @@ def get_video_transcript(video_id: str) -> str:
 
         except Exception:
 
+            logger.warning(
+                f"No transcript found for video {video_id}"
+            )
             raise Exception(
                 "No transcript available for this video."
             )
@@ -64,4 +67,7 @@ def get_video_transcript(video_id: str) -> str:
 
     cleaned_text = clean_text(text)
 
+    logger.warning(
+        f"Transcript found for video {video_id}"
+    )
     return cleaned_text

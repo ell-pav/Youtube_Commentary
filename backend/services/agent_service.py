@@ -6,23 +6,38 @@ from backend.services.sentiment_service import (
     analyze_sentiment
 )
 from backend.services.dataset_memory_service import (
-    retrieve_examples, memory_index
+    retrieve_examples,
+    positive_memory_index,
+    negative_memory_index
 )
-
+from backend.utils.logger import logger
 
 def generate_valid_comment(
     summary: str,
     desired_sentiment: str,
     max_attempts: int = 5
 ):
-
+    logger.info(
+    f"Start validation pipeline - sentiment={desired_sentiment}"
+    )
     comment = ""
 
     for attempt in range(max_attempts):
+        if desired_sentiment == "positive":
+            index = positive_memory_index
+        else:
+            index = negative_memory_index
         examples = retrieve_examples(
-        memory_index,
-        desired_sentiment
-        )
+            index,
+            summary
+            )
+        print("\nEXAMPLES RETRIEVED")
+        print("=" * 50)
+
+        for e in examples:
+            print(e)
+
+        print("=" * 50)
 
         comment = generate_comment(
             summary,
@@ -63,6 +78,9 @@ def generate_valid_comment(
             ==
             desired_sentiment
         ):
+            logger.info(
+            f"Comment validated after {attempt + 1} attempt(s)"
+            )
 
             return {
 
@@ -72,7 +90,9 @@ def generate_valid_comment(
 
                 "attempts": attempt + 1
             }
-
+    logger.warning(
+    f"Validation failed after {max_attempts} attempt(s)"
+    )
     return {
 
         "comment": comment,

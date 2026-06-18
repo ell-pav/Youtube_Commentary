@@ -36,7 +36,6 @@ df = pd.read_csv(DATASET_PATH)
 
 df = df.dropna()
 
-# si ton dataset contient neutral
 df = df[
     df["Sentiment"].isin(
         ["positive", "negative"]
@@ -167,11 +166,6 @@ print(df["Sentiment"].value_counts())
 joblib.dump(
     model,
     "backend/ml/logistic_sentiment.pkl"
-)
-
-joblib.dump(
-    vectorizer,
-    "backend/ml/vectorizer.pkl"
 )
 
 print("Model saved.")

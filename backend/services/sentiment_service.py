@@ -1,36 +1,25 @@
-from transformers import pipeline
+import joblib
 
 
-classifier = pipeline(
-    "sentiment-analysis",
-    model="distilbert-base-uncased-finetuned-sst-2-english"
+model = joblib.load(
+    "backend/ml/linear_svc_sentiment.pkl"
 )
 
-
-def normalize_sentiment(label: str):
-
-    label = label.lower()
-
-    if "positive" in label:
-        return "positive"
-
-    if "negative" in label:
-        return "negative"
-
-    return "neutral"
+vectorizer = joblib.load(
+    "backend/ml/vectorizer.pkl"
+)
 
 
 def analyze_sentiment(text: str):
 
-    result = classifier(text)[0]
-
-    label = normalize_sentiment(
-        result["label"]
+    text_vec = vectorizer.transform(
+        [text]
     )
 
-    score = result["score"]
+    prediction = model.predict(
+        text_vec
+    )[0]
 
     return {
-        "label": label,
-        "score": score
+        "label": prediction
     }
